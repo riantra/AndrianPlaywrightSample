@@ -1,5 +1,4 @@
 const { BasePage } = require('./BasePage');
-const { expect } = require('@playwright/test');
 
 /**
  * InventoryPage.js
@@ -91,14 +90,22 @@ class InventoryPage extends BasePage {
     await item.getByRole('button', { name: /remove/i }).click();
   }
 
-  async isRemoveButtonVisible(productName) {
+  removeButton(productName) {
     const item = this.inventoryItems.filter({ hasText: productName });
     return item.getByRole('button', { name: /remove/i });
   }
 
-  async isAddToCartButtonVisible(productName) {
+  addToCartButton(productName) {
     const item = this.inventoryItems.filter({ hasText: productName });
     return item.getByRole('button', { name: /add to cart/i });
+  }
+
+  async isRemoveButtonVisible(productName) {
+    return this.removeButton(productName);
+  }
+
+  async isAddToCartButtonVisible(productName) {
+    return this.addToCartButton(productName);
   }
 
   async getCartBadgeCount() {

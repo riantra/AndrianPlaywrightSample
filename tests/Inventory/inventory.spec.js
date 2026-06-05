@@ -3,11 +3,7 @@ const { LoginPage }    = require('../../pages/LoginPage');
 const { InventoryPage } = require('../../pages/InventoryPage');
 const { CartPage } = require('../../pages/CartPage');
 const users = require('../../data/users.json');
-const itemData = require('../../data/item.json');
-
-const EXPECTED_PRODUCTS = Object.entries(itemData['product-names'] ?? {})
-  .sort(([a], [b]) => parseInt(a.split('-')[1], 10) - parseInt(b.split('-')[1], 10))
-  .map(([, product]) => product);
+const EXPECTED_PRODUCTS = require('../../data/products');
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Existing: Login-related visual checks

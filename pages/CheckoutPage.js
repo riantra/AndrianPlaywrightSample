@@ -1,5 +1,4 @@
 const { BasePage } = require('./BasePage');
-const { expect } = require('@playwright/test');
 
 /**
  * CheckoutPage.js
@@ -41,10 +40,14 @@ class CheckoutPage extends BasePage {
     await this.continueButton.click();
   }
 
-  async submitInformation(firstName, lastName, postalCode) {
+  async fillInformationFields(firstName, lastName, postalCode) {
     await this.firstNameInput.fill(firstName);
     await this.lastNameInput.fill(lastName);
     await this.postalCodeInput.fill(postalCode);
+  }
+
+  async submitInformation(firstName, lastName, postalCode) {
+    await this.fillInformationFields(firstName, lastName, postalCode);
     await this.continueButton.click();
 
     const result = await Promise.race([

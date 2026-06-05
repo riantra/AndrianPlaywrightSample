@@ -1,6 +1,5 @@
 const { BasePage } = require('./BasePage');
 const { expect } = require('@playwright/test');
-const fs = require('fs');
 
 class LoginPage extends BasePage {
   constructor(page) {
@@ -61,21 +60,18 @@ class LoginPage extends BasePage {
   }
 
   async loginWithPerformanceCheck(username, password, maxDurationMs = 2000) {
-  await this.usernameInput.fill(username);
-  await this.passwordInput.fill(password);
-  const startTime = Date.now();
-  await this.loginButton.click();
-  await expect(this.page).toHaveURL(/inventory.html/);
-  const duration = Date.now() - startTime;
-  console.log(`Login duration: ${duration} ms`);
-  expect(
-    duration,
-    `Login took ${duration} ms which exceeds threshold of ${maxDurationMs} ms`
-  ).toBeLessThanOrEqual(maxDurationMs);
-  return duration;
-}
-
-  
+    await this.usernameInput.fill(username);
+    await this.passwordInput.fill(password);
+    const startTime = Date.now();
+    await this.loginButton.click();
+    await expect(this.page).toHaveURL(/inventory.html/);
+    const duration = Date.now() - startTime;
+    expect(
+      duration,
+      `Login took ${duration} ms which exceeds threshold of ${maxDurationMs} ms`
+    ).toBeLessThanOrEqual(maxDurationMs);
+    return duration;
+  }
 }
 
 module.exports = { LoginPage };

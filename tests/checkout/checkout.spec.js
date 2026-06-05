@@ -4,11 +4,7 @@ const { InventoryPage } = require('../../pages/InventoryPage');
 const { CartPage } = require('../../pages/CartPage');
 const { CheckoutPage } = require('../../pages/CheckoutPage');
 const users = require('../../data/users.json');
-const itemData = require('../../data/item.json');
-
-const PRODUCTS = Object.entries(itemData['product-names'] ?? {})
-  .sort(([a], [b]) => parseInt(a.split('-')[1], 10) - parseInt(b.split('-')[1], 10))
-  .map(([, product]) => product);
+const PRODUCTS = require('../../data/products');
 
 class CheckoutContext {
   constructor(page) {
