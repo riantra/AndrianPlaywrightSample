@@ -25,6 +25,14 @@ class CartPage extends BasePage {
   async clickCheckout() {
     await this.checkoutButton.click();
   }
+
+  async clickContinueShopping() {
+    await this.continueShoppingButton.click();
+  }
+
+  async getCartItemCount() {
+    return await this.cartItems.count();
+  }
 }
 
 module.exports = { CartPage };

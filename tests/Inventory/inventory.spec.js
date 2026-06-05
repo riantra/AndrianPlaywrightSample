@@ -20,7 +20,7 @@ test.describe('Visual Checks', () => {
     await loginPage.navigate();
     
     // User is set and logged in here for all tests in this block
-    const { username, password } = users.standard_user;
+    const { username, password } = users.problem_user;
     await loginPage.login(username, password);
   });
 
@@ -28,12 +28,6 @@ test.describe('Visual Checks', () => {
 
   test('TS-006 Verify login and UI issues', async () => {
     // No need to set the user again! Just do the verifications.
-    await loginPage.verifyInventoryPage();
-    await loginPage.captureInventorySnapshot();
-  });
-
-  test('TS-007 Another test for problem_user', async () => {
-    // This will also automatically run as problem_user
     await loginPage.verifyInventoryPage();
     await loginPage.captureInventorySnapshot();
   });
