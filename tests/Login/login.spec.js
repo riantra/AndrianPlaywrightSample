@@ -13,7 +13,6 @@ test.describe('Login Page', () => {
   test('TS-001 Verify login with valid credentials.', async ({ page }) => {
     const { username, password } = users.standard_user;
     await loginPage.login(username, password);
-    await loginPage.savePerformanceBaseline();
     await loginPage.verifyInventoryPage();
     await loginPage.captureInventorySnapshot();
     
@@ -54,7 +53,7 @@ test.describe('Login Page', () => {
     await loginPage.login(username, password);
     await loginPage.verifyLoginPerformance();
     await loginPage.verifyInventoryPage();
-   
+    await loginPage.captureInventorySnapshot();
   });
 
 

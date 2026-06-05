@@ -103,6 +103,8 @@ class LoginPage extends BasePage {
     console.log(`⏱ ${durationMs}ms vs baseline ${baselineMs}ms`);
     expect(durationMs, `Too slow: ${durationMs}ms > baseline ${baselineMs}ms`).toBeLessThanOrEqual(baselineMs);
   }
+
+  
 }
 
 module.exports = { LoginPage };
