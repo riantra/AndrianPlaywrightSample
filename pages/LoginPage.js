@@ -15,6 +15,19 @@ class LoginPage extends BasePage {
     this.menuButton = page.locator('#react-burger-menu-btn');
   }
 
+  async getNavigationDurationMs() {
+    const duration = await this.page.evaluate(() => {
+      const navEntry = performance.getEntriesByType('navigation')[0];
+      return navEntry ? navEntry.duration : null;
+    });
+
+    if (typeof duration !== 'number' || !Number.isFinite(duration) || duration <= 0) {
+      return null;
+    }
+
+    return Math.round(duration);
+  }
+
   async navigate() {
     await super.navigate('');
   }
@@ -31,21 +44,19 @@ class LoginPage extends BasePage {
     await expect(this.page).toHaveURL(/\/(index\.html)?$/);
     await expect(this.loginButton).toBeVisible();
   }
-
-  async getErrorMessage() {
-    return await this.errorMessage.textContent();
-  }
-
-  async verifyErrorMessage(expectedText) {
+  
+  async verifyLoginError(errorType) {
+    const errorMessages = {
+      lockedOut: 'Epic sadface: Sorry, this user has been locked out.',
+      invalidCredentials: 'Epic sadface: Username and password do not match any user in this service'
+    };
+    
+    const expectedText = errorMessages[errorType];
+    if (!expectedText) {
+      throw new Error(`Invalid error type: ${errorType}. Supported types: ${Object.keys(errorMessages).join(', ')}`);
+    }
+    
     await expect(this.errorMessage).toContainText(expectedText);
-  }
-
-  async verifyLockedOutMessage() {
-    await expect(this.errorMessage).toContainText('Epic sadface: Sorry, this user has been locked out.');
-  }
-
-  async verifyInvalidCredentialsMessage() {
-    await expect(this.errorMessage).toContainText('Epic sadface: Username and password do not match any user in this service');
   }
 
   async verifyInventoryPage() {
@@ -63,20 +74,34 @@ class LoginPage extends BasePage {
   }
 
   async savePerformanceBaseline() {
-    const start = Date.now();
+    const startedAt = Date.now();
     await this.page.waitForURL(/inventory.html/);
-    const duration = Date.now() - start;
-    fs.writeFileSync(BASELINE_FILE, JSON.stringify({ duration }));
-    console.log(`✅ Baseline: ${duration}ms`);
+    const durationMs = (await this.getNavigationDurationMs()) ?? Date.now() - startedAt;
+    fs.writeFileSync(BASELINE_FILE, JSON.stringify({ durationMs }));
+    console.log(`✅ Baseline: ${durationMs}ms`);
   }
 
   async verifyLoginPerformance() {
-    const { duration: baseline } = JSON.parse(fs.readFileSync(BASELINE_FILE, 'utf-8'));
-    const start = Date.now();
+    if (!fs.existsSync(BASELINE_FILE)) {
+      throw new Error(`Baseline file not found: ${BASELINE_FILE}`);
+    }
+
+    const baselineJson = JSON.parse(fs.readFileSync(BASELINE_FILE, 'utf-8'));
+    let baselineMs = baselineJson.durationMs ?? baselineJson.duration;
+
+    if (typeof baselineMs !== 'number' || !Number.isFinite(baselineMs) || baselineMs <= 0) {
+      throw new Error(`Invalid baseline value in ${BASELINE_FILE}`);
+    }
+
+    if (baselineMs <= 60) {
+      baselineMs = baselineMs * 1000;
+    }
+
+    const startedAt = Date.now();
     await this.page.waitForURL(/inventory.html/);
-    const duration = Date.now() - start;
-    console.log(`⏱ ${duration}ms vs baseline ${baseline}ms`);
-    expect(duration, `Too slow: ${duration}ms > ${baseline * 2}ms`).toBeLessThanOrEqual(baseline * 2);
+    const durationMs = (await this.getNavigationDurationMs()) ?? Date.now() - startedAt;
+    console.log(`⏱ ${durationMs}ms vs baseline ${baselineMs}ms`);
+    expect(durationMs, `Too slow: ${durationMs}ms > baseline ${baselineMs}ms`).toBeLessThanOrEqual(baselineMs);
   }
 }
 

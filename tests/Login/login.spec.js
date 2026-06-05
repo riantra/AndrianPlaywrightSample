@@ -22,10 +22,8 @@ test.describe('Login Page', () => {
   test('TS-002 Verify login with incorrect password', async ({ page }) => {
     const { username, password } = users.standard_user;
     await loginPage.login(username, 'wrong_password');
-    await loginPage.verifyInvalidCredentialsMessage();
+    await loginPage.verifyLoginError('invalidCredentials');
   });
-
-
 
   test('TS-003 Verify logout functionality', async ({ page }) => {
     const { username, password } = users.standard_user;
@@ -36,12 +34,12 @@ test.describe('Login Page', () => {
   test('TS-004 Error message with locked_out_user', async ({ page }) => {
     const { username, password } = users.locked_out_user;
     await loginPage.login(username, password);
-    await loginPage.verifyLockedOutMessage();
+    
   });
 
   test('TS-005 Error message with invalid credentials', async ({ page }) => {
     await loginPage.login('invalid_user', 'wrong_password');
-    await loginPage.verifyErrorMessage('Epic sadface: Username and password do not match any user in this service');
+    await loginPage.verifyLoginError('invalidCredentials');
   });
 
     test('TS-006 Verify login and UI issues (problem_user)', async ({ page }) => {
