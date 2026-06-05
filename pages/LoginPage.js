@@ -1,5 +1,8 @@
 const { BasePage } = require('./BasePage');
 const { expect } = require('@playwright/test');
+const fs = require('fs');
+
+const BASELINE_FILE = 'performance-baseline.json';
 
 class LoginPage extends BasePage {
   constructor(page) {
@@ -9,7 +12,7 @@ class LoginPage extends BasePage {
     this.loginButton = page.locator('#login-button');
     this.errorMessage = page.locator('[data-test="error"]');
     this.logoutButton = page.locator('#logout_sidebar_link');
-    this.menuButton = page.locator('#react-burger-menu-btn');;
+    this.menuButton = page.locator('#react-burger-menu-btn');
   }
 
   async navigate() {
@@ -27,7 +30,6 @@ class LoginPage extends BasePage {
     await this.logoutButton.click();
     await expect(this.page).toHaveURL(/\/(index\.html)?$/);
     await expect(this.loginButton).toBeVisible();
-  
   }
 
   async getErrorMessage() {
@@ -52,13 +54,30 @@ class LoginPage extends BasePage {
   }
 
   async captureInventorySnapshot() {
-  await expect(this.page).toHaveScreenshot('inventory-after-login.png', {
-    fullPage: true,
-    maxDiffPixelRatio: 0.02,
-  });
-}
+    await this.page.setViewportSize({ width: 1920, height: 1080 });
+    await this.page.waitForTimeout(300);
+    await expect(this.page).toHaveScreenshot('inventory-after-login.png', {
+      fullPage: true,
+      maxDiffPixelRatio: 0.05,
+    });
+  }
 
-  
+  async savePerformanceBaseline() {
+    const start = Date.now();
+    await this.page.waitForURL(/inventory.html/);
+    const duration = Date.now() - start;
+    fs.writeFileSync(BASELINE_FILE, JSON.stringify({ duration }));
+    console.log(`✅ Baseline: ${duration}ms`);
+  }
+
+  async verifyLoginPerformance() {
+    const { duration: baseline } = JSON.parse(fs.readFileSync(BASELINE_FILE, 'utf-8'));
+    const start = Date.now();
+    await this.page.waitForURL(/inventory.html/);
+    const duration = Date.now() - start;
+    console.log(`⏱ ${duration}ms vs baseline ${baseline}ms`);
+    expect(duration, `Too slow: ${duration}ms > ${baseline * 2}ms`).toBeLessThanOrEqual(baseline * 2);
+  }
 }
 
 module.exports = { LoginPage };

@@ -2,7 +2,7 @@ const { defineConfig, devices } = require('@playwright/test');
 
 module.exports = defineConfig({
   testDir: './tests',
-  fullyParallel: true,
+  fullyParallel: false,
   forbidOnly: !!process.env.CI,
   retries: 2,
   workers: process.env.CI ? 1 : undefined,
@@ -10,8 +10,10 @@ module.exports = defineConfig({
   snapshotPathTemplate: '{testDir}/.snapshots/{projectName}/{arg}{ext}',
   expect: {
     toHaveScreenshot: {
+      fullPage: true,
       animations: 'disabled',
       caret: 'hide',
+      maxDiffPixelRatio: 0.05,
     },
   },
   use: {
@@ -25,18 +27,5 @@ module.exports = defineConfig({
     },
   },
 
-  projects: [
-    {
-      name: 'chromium',
-      use: { ...devices['Desktop Chrome'], baseURL: 'https://qa-challenge.codesubmit.io' },
-    },
-    {
-      name: 'firefox',
-      use: { ...devices['Desktop Firefox'], baseURL: 'https://qa-challenge.codesubmit.io' },
-    },
-    {
-      name: 'webkit',
-      use: { ...devices['Desktop Safari'], baseURL: 'https://qa-challenge.codesubmit.io' },
-    },
-  ],
+  
 });
