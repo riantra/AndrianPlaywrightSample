@@ -2,6 +2,10 @@ const { test, expect } = require('@playwright/test');
 const { LoginPage } = require('../../pages/LoginPage');
 const users = require('../../data/users.json');
 
+/**
+ * Login spec
+ * Focused on authentication, negative cases, logout, and performance-glitch behavior.
+ */
 test.describe('Login Page', () => {
   let loginPage;
 
@@ -33,7 +37,7 @@ test.describe('Login Page', () => {
   test('TS-004 Error message with locked_out_user', async ({ page }) => {
     const { username, password } = users.locked_out_user;
     await loginPage.login(username, password);
-    
+    await loginPage.verifyLoginError('lockedOut');
   });
 
   test('TS-005 Error message with invalid credentials', async ({ page }) => {

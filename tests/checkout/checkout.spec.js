@@ -6,6 +6,11 @@ const { CheckoutPage } = require('../../pages/CheckoutPage');
 const users = require('../../data/users.json');
 const PRODUCTS = require('../../data/products');
 
+/**
+ * CheckoutContext
+ * Small orchestrator around Page Objects to keep tests readable.
+ * This is still OOP: it composes existing Page Objects rather than duplicating selectors in tests.
+ */
 class CheckoutContext {
   constructor(page) {
     this.page = page;
@@ -22,24 +27,36 @@ class CheckoutContext {
     return this.inventoryPage;
   }
 
+  /**
+   * Add multiple products from Inventory page by name.
+   */
   async addProductsToCart(productNames) {
     for (const name of productNames) {
       await this.inventoryPage.addProductToCart(name);
     }
   }
 
+  /**
+   * Navigate to Cart page from Inventory page.
+   */
   async goToCart() {
     await this.inventoryPage.goToCart();
     await expect(this.page).toHaveURL(/cart\.html/);
     return this.cartPage;
   }
 
+  /**
+   * From Cart page, click Checkout and wait for Step One.
+   */
   async goToCheckoutStepOne() {
     await this.cartPage.clickCheckout();
     await expect(this.page).toHaveURL(/checkout-step-one\.html/);
     return this.checkoutPage;
   }
 
+  /**
+   * Full flow helper: login → add items → cart → checkout step one.
+   */
   async startCheckoutWithProducts(productNames, userKey = 'standard_user') {
     await this.login(userKey);
     await this.addProductsToCart(productNames);

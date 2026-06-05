@@ -13,22 +13,37 @@ class CartPage extends BasePage {
     this.continueShoppingButton = page.locator('[data-test="continue-shopping"]');
   }
 
+  /**
+   * Navigate directly to the cart page.
+   */
   async navigate() {
     await super.navigate('cart.html');
   }
 
+  /**
+   * Return the list of product names displayed in the cart.
+   */
   async getCartProductNames() {
     return await this.productNames.allTextContents();
   }
 
+  /**
+   * Click the Checkout button from cart page.
+   */
   async clickCheckout() {
     await this.checkoutButton.click();
   }
 
+  /**
+   * Click Continue Shopping button from cart page.
+   */
   async clickContinueShopping() {
     await this.continueShoppingButton.click();
   }
 
+  /**
+   * Return number of cart items rendered on the cart page.
+   */
   async getCartItemCount() {
     return await this.cartItems.count();
   }

@@ -33,6 +33,9 @@ class CheckoutPage extends BasePage {
     this.backHomeButton = page.locator('[data-test="back-to-products"]');
   }
 
+  /**
+   * Fill the checkout information form and submit (Step One → Step Two).
+   */
   async fillInformation(firstName, lastName, postalCode) {
     await this.firstNameInput.fill(firstName);
     await this.lastNameInput.fill(lastName);
@@ -40,12 +43,20 @@ class CheckoutPage extends BasePage {
     await this.continueButton.click();
   }
 
+  /**
+   * Fill only the fields on the information form (no submit).
+   */
   async fillInformationFields(firstName, lastName, postalCode) {
     await this.firstNameInput.fill(firstName);
     await this.lastNameInput.fill(lastName);
     await this.postalCodeInput.fill(postalCode);
   }
 
+  /**
+   * Submit checkout information and report the outcome:
+   * - returns "overview" when it reaches checkout-step-two.html
+   * - returns "error" when an error banner is shown
+   */
   async submitInformation(firstName, lastName, postalCode) {
     await this.fillInformationFields(firstName, lastName, postalCode);
     await this.continueButton.click();
@@ -68,65 +79,107 @@ class CheckoutPage extends BasePage {
     return result;
   }
 
+  /**
+   * Click Continue button (Step One).
+   */
   async clickContinue() {
     await this.continueButton.click();
   }
 
+  /**
+   * Click Cancel button (Step One or Step Two depending on current page).
+   */
   async clickCancel() {
     await this.cancelButton.click();
   }
 
+  /**
+   * Return the visible error banner text (Step One).
+   */
   async getErrorText() {
     return (await this.errorMessage.textContent()) ?? '';
   }
 
+  /**
+   * Return product names displayed in checkout overview (Step Two).
+   */
   async getCheckoutProductNames() {
     return await this.inventoryItemNames.allTextContents();
   }
 
+  /**
+   * Return product price strings displayed in checkout overview (Step Two).
+   */
   async getCheckoutProductPriceTexts() {
     return await this.inventoryItemPrices.allTextContents();
   }
 
+  /**
+   * Return quantities displayed in checkout overview (Step Two).
+   */
   async getCheckoutQuantities() {
     const raw = await this.cartQuantities.allTextContents();
     return raw.map(v => parseInt(v.trim(), 10));
   }
 
+  /**
+   * Return payment method text displayed in checkout overview (Step Two).
+   */
   async getPaymentInformation() {
     return (await this.summaryValueLabels.nth(0).textContent())?.trim() ?? '';
   }
 
+  /**
+   * Return shipping information text displayed in checkout overview (Step Two).
+   */
   async getShippingInformation() {
     return (await this.summaryValueLabels.nth(1).textContent())?.trim() ?? '';
   }
 
+  /**
+   * Parse "Item total" value as number from overview (Step Two).
+   */
   async getSubtotal() {
     const text = (await this.subtotalLabel.textContent()) ?? '';
     const match = text.match(/\$([\d.]+)/);
     return match ? parseFloat(match[1]) : NaN;
   }
 
+  /**
+   * Parse "Tax" value as number from overview (Step Two).
+   */
   async getTax() {
     const text = (await this.taxLabel.textContent()) ?? '';
     const match = text.match(/\$([\d.]+)/);
     return match ? parseFloat(match[1]) : NaN;
   }
 
+  /**
+   * Parse "Total" value as number from overview (Step Two).
+   */
   async getTotal() {
     const text = (await this.totalPriceLabel.textContent()) ?? '';
     const match = text.match(/\$([\d.]+)/);
     return match ? parseFloat(match[1]) : NaN;
   }
 
+  /**
+   * Click Finish button on checkout overview (Step Two).
+   */
   async finishCheckout() {
     await this.finishButton.click();
   }
 
+  /**
+   * Click Back Home button on checkout complete (Step Three).
+   */
   async clickBackHome() {
     await this.backHomeButton.click();
   }
 
+  /**
+   * Return the main success header text on checkout complete (Step Three).
+   */
   async getCompletionMessage() {
     return await this.completeHeader.textContent();
   }

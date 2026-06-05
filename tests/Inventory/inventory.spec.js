@@ -5,6 +5,10 @@ const { CartPage } = require('../../pages/CartPage');
 const users = require('../../data/users.json');
 const EXPECTED_PRODUCTS = require('../../data/products');
 
+/**
+ * Inventory spec
+ * Uses Page Object Model (POM) to keep selectors and UI actions inside /pages.
+ */
 // ─────────────────────────────────────────────────────────────────────────────
 // Existing: Login-related visual checks
 // ─────────────────────────────────────────────────────────────────────────────
@@ -15,15 +19,14 @@ test.describe('Visual Checks', () => {
     loginPage = new LoginPage(page);
     await loginPage.navigate();
     
-    // User is set and logged in here for all tests in this block
-    const { username, password } = users.problem_user;
+    // Use user to validate that UI differs from the baseline screenshot.
+    const { username, password } = users.standard_user;
     await loginPage.login(username, password);
   });
 
   // ── UI Issues ────────────────────────────────────────────────────────────
 
   test('TS-006 Verify login and UI issues', async () => {
-    // No need to set the user again! Just do the verifications.
     await loginPage.verifyInventoryPage();
     await loginPage.captureInventorySnapshot();
   });
