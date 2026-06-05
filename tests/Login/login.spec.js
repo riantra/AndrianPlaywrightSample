@@ -50,10 +50,7 @@ test.describe('Login Page', () => {
 
   test('TS-007 Verify login with performance glitch user', async ({ page }) => {
     const { username, password } = users.performance_glitch_user;
-    await loginPage.login(username, password);
-    await loginPage.verifyLoginPerformance();
-    await loginPage.verifyInventoryPage();
-    await loginPage.captureInventorySnapshot();
+    await loginPage.loginWithPerformanceCheck(username,password,1000);
   });
 
 

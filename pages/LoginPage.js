@@ -2,8 +2,6 @@ const { BasePage } = require('./BasePage');
 const { expect } = require('@playwright/test');
 const fs = require('fs');
 
-const BASELINE_FILE = 'performance-baseline.json';
-
 class LoginPage extends BasePage {
   constructor(page) {
     super(page);
@@ -13,23 +11,6 @@ class LoginPage extends BasePage {
     this.errorMessage = page.locator('[data-test="error"]');
     this.logoutButton = page.locator('#logout_sidebar_link');
     this.menuButton = page.locator('#react-burger-menu-btn');
-  }
-
-  async getNavigationDurationMs() {
-    const duration = await this.page.evaluate(() => {
-      const navEntry = performance.getEntriesByType('navigation')[0];
-      return navEntry ? navEntry.duration : null;
-    });
-
-    if (typeof duration !== 'number' || !Number.isFinite(duration) || duration <= 0) {
-      return null;
-    }
-
-    return Math.round(duration);
-  }
-
-  async navigate() {
-    await super.navigate('');
   }
 
   async login(username, password) {
@@ -73,36 +54,20 @@ class LoginPage extends BasePage {
     });
   }
 
-  async savePerformanceBaseline() {
-    const startedAt = Date.now();
-    await this.page.waitForURL(/inventory.html/);
-    const durationMs = (await this.getNavigationDurationMs()) ?? Date.now() - startedAt;
-    fs.writeFileSync(BASELINE_FILE, JSON.stringify({ durationMs }));
-    console.log(`✅ Baseline: ${durationMs}ms`);
-  }
-
-  async verifyLoginPerformance() {
-    if (!fs.existsSync(BASELINE_FILE)) {
-      throw new Error(`Baseline file not found: ${BASELINE_FILE}`);
-    }
-
-    const baselineJson = JSON.parse(fs.readFileSync(BASELINE_FILE, 'utf-8'));
-    let baselineMs = baselineJson.durationMs ?? baselineJson.duration;
-
-    if (typeof baselineMs !== 'number' || !Number.isFinite(baselineMs) || baselineMs <= 0) {
-      throw new Error(`Invalid baseline value in ${BASELINE_FILE}`);
-    }
-
-    if (baselineMs <= 60) {
-      baselineMs = baselineMs * 1000;
-    }
-
-    const startedAt = Date.now();
-    await this.page.waitForURL(/inventory.html/);
-    const durationMs = (await this.getNavigationDurationMs()) ?? Date.now() - startedAt;
-    console.log(`⏱ ${durationMs}ms vs baseline ${baselineMs}ms`);
-    expect(durationMs, `Too slow: ${durationMs}ms > baseline ${baselineMs}ms`).toBeLessThanOrEqual(baselineMs);
-  }
+  async loginWithPerformanceCheck(username, password, maxDurationMs = 2000) {
+  await this.usernameInput.fill(username);
+  await this.passwordInput.fill(password);
+  const startTime = Date.now();
+  await this.loginButton.click();
+  await expect(this.page).toHaveURL(/inventory.html/);
+  const duration = Date.now() - startTime;
+  console.log(`Login duration: ${duration} ms`);
+  expect(
+    duration,
+    `Login took ${duration} ms which exceeds threshold of ${maxDurationMs} ms`
+  ).toBeLessThanOrEqual(maxDurationMs);
+  return duration;
+}
 
   
 }
