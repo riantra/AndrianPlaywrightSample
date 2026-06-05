@@ -1,6 +1,7 @@
 const { test, expect } = require('@playwright/test');
 const { LoginPage }    = require('../../pages/LoginPage');
 const { InventoryPage } = require('../../pages/InventoryPage');
+const { CartPage } = require('../../pages/CartPage');
 const users = require('../../data/users.json');
 const itemData = require('../../data/item.json');
 
@@ -17,20 +18,24 @@ test.describe('Visual Checks', () => {
   test.beforeEach(async ({ page }) => {
     loginPage = new LoginPage(page);
     await loginPage.navigate();
+    
+    // User is set and logged in here for all tests in this block
+    const { username, password } = users.standard_user;
+    await loginPage.login(username, password);
   });
 
-  test('TS-006 Verify login and UI issues', async ({ page }) => {
-    const { username, password } = users.problem_user;
-    await loginPage.login(username, password);
+  // ── UI Issues ────────────────────────────────────────────────────────────
+
+  test('TS-006 Verify login and UI issues', async () => {
+    // No need to set the user again! Just do the verifications.
     await loginPage.verifyInventoryPage();
-    await loginPage.captureInventorySnapshot({ shouldMatch: false });
+    await loginPage.captureInventorySnapshot();
   });
 
-  test('TS-008 Verify login and Visual issues', async ({ page }) => {
-    const { username, password } = users.visual_user;
-    await loginPage.login(username, password);
+  test('TS-007 Another test for problem_user', async () => {
+    // This will also automatically run as problem_user
     await loginPage.verifyInventoryPage();
-    await loginPage.captureInventorySnapshot({ shouldMatch: false });
+    await loginPage.captureInventorySnapshot();
   });
 });
 
@@ -225,5 +230,140 @@ test.describe('Inventory Page', () => {
   test('TS-026 Verify functionality of the cart icon', async ({ page }) => {
     await inventoryPage.goToCart();
     await expect(page).toHaveURL(/cart\.html/);
+  });
+
+  test('TS-030 Verify cart badge updates correctly when adding multiple different products', async () => {
+    const products = EXPECTED_PRODUCTS.slice(0, 3);
+
+    expect(await inventoryPage.getCartBadgeCount()).toBe(0);
+    for (let i = 0; i < products.length; i++) {
+      await inventoryPage.addProductToCart(products[i].name);
+      expect(await inventoryPage.getCartBadgeCount()).toBe(i + 1);
+    }
+  });
+
+  test('TS-031 Verify cart badge disappears when all products are removed', async () => {
+    const products = EXPECTED_PRODUCTS.slice(0, 2);
+
+    await inventoryPage.addProductToCart(products[0].name);
+    await inventoryPage.addProductToCart(products[1].name);
+    expect(await inventoryPage.getCartBadgeCount()).toBe(2);
+
+    await inventoryPage.removeProductFromCart(products[0].name);
+    await inventoryPage.removeProductFromCart(products[1].name);
+    expect(await inventoryPage.getCartBadgeCount()).toBe(0);
+    await expect(inventoryPage.shoppingCartBadge).toBeHidden();
+  });
+
+  test('TS-032 Verify cart contains the correct products after navigating to cart page', async ({ page }) => {
+    const products = EXPECTED_PRODUCTS.slice(0, 3);
+
+    for (const product of products) {
+      await inventoryPage.addProductToCart(product.name);
+    }
+    expect(await inventoryPage.getCartBadgeCount()).toBe(products.length);
+
+    await inventoryPage.goToCart();
+    await expect(page).toHaveURL(/cart\.html/);
+
+    const cartPage = new CartPage(page);
+    const cartProductNames = await cartPage.getCartProductNames();
+    expect(cartProductNames).toHaveLength(products.length);
+    for (const product of products) {
+      expect(cartProductNames).toContain(product.name);
+    }
+  });
+
+  test('TS-034 Verify REMOVE button state persists after changing sort order', async () => {
+    const product = EXPECTED_PRODUCTS[0];
+
+    await inventoryPage.addProductToCart(product.name);
+    expect(await inventoryPage.getCartBadgeCount()).toBe(1);
+    await expect(await inventoryPage.isRemoveButtonVisible(product.name)).toBeVisible();
+
+    await inventoryPage.selectSortOption('hilo');
+    await expect(await inventoryPage.isRemoveButtonVisible(product.name)).toBeVisible();
+    expect(await inventoryPage.getCartBadgeCount()).toBe(1);
+  });
+
+  test('TS-035 Verify cart state persists after navigating to PDP and back', async ({ page }) => {
+    const product = EXPECTED_PRODUCTS[0];
+
+    await inventoryPage.addProductToCart(product.name);
+    expect(await inventoryPage.getCartBadgeCount()).toBe(1);
+
+    await inventoryPage.clickProductName(product.name);
+    await expect(page).toHaveURL(/inventory-item\.html/);
+    await expect(page.getByRole('button', { name: /remove/i })).toBeVisible();
+    await expect(page.locator('.shopping_cart_badge')).toHaveText('1');
+
+    await page.locator('#back-to-products').click();
+    await expect(page).toHaveURL(/inventory\.html/);
+    await expect(await inventoryPage.isRemoveButtonVisible(product.name)).toBeVisible();
+    expect(await inventoryPage.getCartBadgeCount()).toBe(1);
+  });
+
+  test('TS-036 Verify cart state persists after navigating to cart page and back', async ({ page }) => {
+    const product = EXPECTED_PRODUCTS[0];
+
+    await inventoryPage.addProductToCart(product.name);
+    expect(await inventoryPage.getCartBadgeCount()).toBe(1);
+
+    await inventoryPage.goToCart();
+    await expect(page).toHaveURL(/cart\.html/);
+
+    await page.locator('[data-test="continue-shopping"]').click();
+    await expect(page).toHaveURL(/inventory\.html/);
+    await expect(await inventoryPage.isRemoveButtonVisible(product.name)).toBeVisible();
+    expect(await inventoryPage.getCartBadgeCount()).toBe(1);
+  });
+
+  test('TS-038 Verify all 4 sort options are available in the dropdown', async () => {
+    const optionValues = await inventoryPage.productSortContainer.locator('option').evaluateAll(options =>
+      options.map(option => option.value)
+    );
+    expect(optionValues).toHaveLength(4);
+    expect(optionValues).toEqual(expect.arrayContaining(['az', 'za', 'lohi', 'hilo']));
+  });
+
+  test('Verify selected sort option is reflected correctly in the dropdown UI', async () => {
+    await inventoryPage.selectSortOption('hilo');
+    await expect(inventoryPage.productSortContainer).toHaveValue('hilo');
+  });
+
+  test('Verify "Back to Products" button on PDP returns to inventory page', async ({ page }) => {
+    const product = EXPECTED_PRODUCTS[0];
+
+    await inventoryPage.clickProductName(product.name);
+    await expect(page).toHaveURL(/inventory-item\.html/);
+
+    await page.locator('#back-to-products').click();
+    await expect(page).toHaveURL(/inventory\.html/);
+    await expect(inventoryPage.inventoryContainer).toBeVisible();
+  });
+
+  test('Verify Add to Cart button on PDP works and updates cart badge', async ({ page }) => {
+    const product = EXPECTED_PRODUCTS[0];
+
+    await inventoryPage.clickProductName(product.name);
+    await expect(page).toHaveURL(/inventory-item\.html/);
+
+    await page.getByRole('button', { name: /add to cart/i }).click();
+    await expect(page.locator('.shopping_cart_badge')).toHaveText('1');
+    await expect(page.getByRole('button', { name: /remove/i })).toBeVisible();
+  });
+
+  test('Verify product added to cart on PDP shows REMOVE button on inventory page', async ({ page }) => {
+    const product = EXPECTED_PRODUCTS[0];
+
+    await inventoryPage.clickProductName(product.name);
+    await expect(page).toHaveURL(/inventory-item\.html/);
+
+    await page.getByRole('button', { name: /add to cart/i }).click();
+    await page.locator('#back-to-products').click();
+    await expect(page).toHaveURL(/inventory\.html/);
+
+    await expect(await inventoryPage.isRemoveButtonVisible(product.name)).toBeVisible();
+    expect(await inventoryPage.getCartBadgeCount()).toBe(1);
   });
 });
