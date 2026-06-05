@@ -19,6 +19,11 @@ class LoginPage extends BasePage {
     await this.loginButton.click();
   }
 
+  async loginAndWaitForInventory(username, password) {
+    await this.login(username, password);
+    await this.verifyInventoryPage();
+  }
+
   async logout() {
     await this.menuButton.click();
     await this.logoutButton.click();
@@ -45,12 +50,13 @@ class LoginPage extends BasePage {
     await expect(this.page.locator('.title')).toHaveText('Products');
   }
 
-  async captureInventorySnapshot() {
+  async captureInventorySnapshot(options = {}) {
+    const { snapshotName = 'inventory-after-login.png', shouldMatch = true } = options;
     await this.page.setViewportSize({ width: 1920, height: 1080 });
     await this.page.waitForTimeout(300);
-    await expect(this.page).toHaveScreenshot('inventory-after-login.png', {
+    const expectation = shouldMatch ? expect(this.page) : expect(this.page).not;
+    await expectation.toHaveScreenshot(snapshotName, {
       fullPage: true,
-      maxDiffPixelRatio: 0.05,
     });
   }
 

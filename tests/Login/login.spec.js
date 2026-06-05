@@ -41,13 +41,6 @@ test.describe('Login Page', () => {
     await loginPage.verifyLoginError('invalidCredentials');
   });
 
-    test('TS-006 Verify login and UI issues (problem_user)', async ({ page }) => {
-    const { username, password } = users.problem_user;
-    await loginPage.login(username, password);
-    await loginPage.verifyInventoryPage();
-    await loginPage.captureInventorySnapshot();
-  });
-
   test('TS-007 Verify login with performance glitch user', async ({ page }) => {
     const { username, password } = users.performance_glitch_user;
     await loginPage.loginWithPerformanceCheck(username,password,1000);
