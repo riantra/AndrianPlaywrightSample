@@ -45,9 +45,21 @@ test.describe('Login Page', () => {
     await loginPage.verifyLoginError('invalidCredentials');
   });
 
-  test('TS-007 Verify login with performance glitch user', async ({ page }) => {
+  test('TS-006 Verify login with performance glitch user', async ({ page }) => {
     const { username, password } = users.performance_glitch_user;
     await loginPage.loginWithPerformanceCheck(username,password,1000);
+  });
+
+  test('TS-007 Verify error when username is empty', async () => {
+    await loginPage.login('', 'secret_sauce');
+    await loginPage.verifyLoginError('requiredUsername');
+  });
+
+
+  test('TS-008 Verify error when password is empty', async () => {
+    const { username } = users.standard_user;
+    await loginPage.login(username, '');
+    await loginPage.verifyLoginError('requiredPassword');
   });
 
 

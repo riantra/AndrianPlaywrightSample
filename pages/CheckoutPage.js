@@ -1,4 +1,8 @@
 const { BasePage } = require('./BasePage');
+const { expect } = require('@playwright/test');
+const { LoginPage } = require('./LoginPage');
+const { InventoryPage } = require('./InventoryPage');
+const { CartPage } = require('./CartPage');
 
 /**
  * CheckoutPage.js
@@ -185,4 +189,69 @@ class CheckoutPage extends BasePage {
   }
 }
 
-module.exports = { CheckoutPage };
+/**
+ * CheckoutContext
+ * Small orchestrator around Page Objects to keep tests readable.
+ * This is still OOP: it composes existing Page Objects rather than duplicating selectors in tests.
+ */
+class CheckoutContext {
+  constructor(page, options = {}) {
+    this.page = page;
+    this.users = options.users;
+    this.loginPage = new LoginPage(page);
+    this.inventoryPage = new InventoryPage(page);
+    this.cartPage = new CartPage(page);
+    this.checkoutPage = new CheckoutPage(page);
+  }
+
+  async login(userKey = 'standard_user') {
+    if (!this.users) {
+      throw new Error('CheckoutContext requires users to be provided via new CheckoutContext(page, { users }).');
+    }
+
+    const credentials = this.users[userKey];
+    if (!credentials) {
+      throw new Error(`Unknown userKey "${userKey}" provided to CheckoutContext.login().`);
+    }
+
+    const { username, password } = credentials;
+    await this.loginPage.navigate();
+    await this.loginPage.loginAndWaitForInventory(username, password);
+    return this.inventoryPage;
+  }
+
+  async addProductsToCart(productNames) {
+    for (const name of productNames) {
+      await this.inventoryPage.addProductToCart(name);
+    }
+  }
+
+  async goToCart() {
+    await this.inventoryPage.goToCart();
+    await expect(this.page).toHaveURL(/cart\.html/);
+    return this.cartPage;
+  }
+
+  async goToCheckoutStepOne() {
+    await this.cartPage.clickCheckout();
+    await expect(this.page).toHaveURL(/checkout-step-one\.html/);
+    return this.checkoutPage;
+  }
+
+  async startCheckoutWithProducts(productNames, userKey = 'standard_user') {
+    await this.login(userKey);
+    await this.addProductsToCart(productNames);
+    await this.goToCart();
+    await this.goToCheckoutStepOne();
+    return this.checkoutPage;
+  }
+
+  async startCheckoutWithoutProducts(userKey = 'standard_user') {
+    await this.login(userKey);
+    await this.goToCart();
+    await this.goToCheckoutStepOne();
+    return this.checkoutPage;
+  }
+}
+
+module.exports = { CheckoutPage, CheckoutContext };

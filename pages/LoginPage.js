@@ -16,6 +16,26 @@ class LoginPage extends BasePage {
     this.menuButton = page.locator('#react-burger-menu-btn');
   }
 
+  async loginAs(userKey, usersData, options = {}) {
+    const { waitForInventory = false } = options;
+
+    if (!usersData) {
+      throw new Error('loginAs() requires usersData to be provided.');
+    }
+
+    const credentials = usersData[userKey];
+    if (!credentials) {
+      throw new Error(`Unknown userKey "${userKey}" provided to loginAs().`);
+    }
+
+    const { username, password } = credentials;
+    if (waitForInventory) {
+      await this.loginAndWaitForInventory(username, password);
+    } else {
+      await this.login(username, password);
+    }
+  }
+
   /**
    * Perform login by submitting credentials (does not assert navigation).
    */
@@ -50,7 +70,9 @@ class LoginPage extends BasePage {
   async verifyLoginError(errorType) {
     const errorMessages = {
       lockedOut: 'Epic sadface: Sorry, this user has been locked out.',
-      invalidCredentials: 'Epic sadface: Username and password do not match any user in this service'
+      invalidCredentials: 'Epic sadface: Username and password do not match any user in this service',
+      requiredPassword: 'Epic sadface: Password is required',
+      requiredUsername: 'Epic sadface: Username is required'
     };
     
     const expectedText = errorMessages[errorType];
@@ -77,14 +99,12 @@ class LoginPage extends BasePage {
     const {
       snapshotName = 'inventory-after-login.png',
       shouldMatch = true,
-      maxDiffPixelRatio = 0.1,
     } = options;
     await this.page.setViewportSize({ width: 1920, height: 1080 });
     await this.page.waitForTimeout(300);
     const expectation = shouldMatch ? expect(this.page) : expect(this.page).not;
     await expectation.toHaveScreenshot(snapshotName, {
       fullPage: true,
-      maxDiffPixelRatio,
     });
   }
 

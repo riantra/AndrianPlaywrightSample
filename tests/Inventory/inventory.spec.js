@@ -5,31 +5,30 @@ const { CartPage } = require('../../pages/CartPage');
 const users = require('../../data/users.json');
 const EXPECTED_PRODUCTS = require('../../data/products');
 
-/**
- * Inventory spec
- * Uses Page Object Model (POM) to keep selectors and UI actions inside /pages.
- */
-// ─────────────────────────────────────────────────────────────────────────────
-// Existing: Login-related visual checks
-// ─────────────────────────────────────────────────────────────────────────────
+
+const testUsers = ['visual_user', 'problem_user', 'standard_user'];
+
 test.describe('Visual Checks', () => {
-  let loginPage;
 
-  test.beforeEach(async ({ page }) => {
-    loginPage = new LoginPage(page);
-    await loginPage.navigate();
-    
-    // Use user to validate that UI differs from the baseline screenshot.
-    const { username, password } = users.standard_user;
-    await loginPage.login(username, password);
-  });
+  for (const userKey of testUsers) {
+    test.describe(`Testing with: ${userKey}`, () => {
+      let loginPage;
+      test.beforeEach(async ({ page }) => {
+        loginPage = new LoginPage(page);
+        await loginPage.navigate();
+        const { username, password } = users[userKey];
+        await loginPage.login(username, password);
+      });
 
-  // ── UI Issues ────────────────────────────────────────────────────────────
+      // ── UI Issues ────────────────────────────────────────────────────────────
 
-  test('TS-006 Verify login and UI issues', async () => {
-    await loginPage.verifyInventoryPage();
-    await loginPage.captureInventorySnapshot();
-  });
+      test(`TS-009 Verify login and UI issues - ${userKey}`, async () => {
+        await loginPage.verifyInventoryPage();
+        await loginPage.captureInventorySnapshot();
+      });
+    });
+
+  }
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -57,7 +56,7 @@ test.describe('Inventory Page', () => {
     }
   });
 
-  test('TS-011 Verify the price of each product has a correct price format', async () => {
+  test('TS-011 Verify the price of each product has a correct price format', async () => {   
     const prices = await inventoryPage.getAllProductPriceTexts();
 
     for (const price of prices) {
@@ -109,7 +108,7 @@ test.describe('Inventory Page', () => {
     }
   });
 
-  test('TS-017 Verify sorting persists on page refresh', async ({ page }) => {
+  test('TS-017 Verify sorting resets to default after page refresh', async ({ page }) => {
     await inventoryPage.selectSortOption('za');
     const namesBefore = await inventoryPage.getAllProductNames();
 
@@ -225,7 +224,7 @@ test.describe('Inventory Page', () => {
     await expect(page).toHaveURL(/cart\.html/);
   });
 
-  test('TS-030 Verify cart badge updates correctly when adding multiple different products', async () => {
+  test('TS-027 Verify cart badge updates correctly when adding multiple different products', async () => {
     const products = EXPECTED_PRODUCTS.slice(0, 3);
 
     expect(await inventoryPage.getCartBadgeCount()).toBe(0);
@@ -235,7 +234,7 @@ test.describe('Inventory Page', () => {
     }
   });
 
-  test('TS-031 Verify cart badge disappears when all products are removed', async () => {
+  test('TS-028 Verify cart badge disappears when all products are removed', async () => {
     const products = EXPECTED_PRODUCTS.slice(0, 2);
 
     await inventoryPage.addProductToCart(products[0].name);
@@ -248,7 +247,7 @@ test.describe('Inventory Page', () => {
     await expect(inventoryPage.shoppingCartBadge).toBeHidden();
   });
 
-  test('TS-032 Verify cart contains the correct products after navigating to cart page', async ({ page }) => {
+  test('TS-029 Verify cart contains the correct products after navigating to cart page', async ({ page }) => {
     const products = EXPECTED_PRODUCTS.slice(0, 3);
 
     for (const product of products) {
@@ -267,7 +266,7 @@ test.describe('Inventory Page', () => {
     }
   });
 
-  test('TS-034 Verify REMOVE button state persists after changing sort order', async () => {
+  test('TS-030 Verify REMOVE button state persists after changing sort order', async () => {
     const product = EXPECTED_PRODUCTS[0];
 
     await inventoryPage.addProductToCart(product.name);
@@ -279,7 +278,7 @@ test.describe('Inventory Page', () => {
     expect(await inventoryPage.getCartBadgeCount()).toBe(1);
   });
 
-  test('TS-035 Verify cart state persists after navigating to PDP and back', async ({ page }) => {
+  test('TS-031 Verify cart state persists after navigating to PDP and back', async ({ page }) => {
     const product = EXPECTED_PRODUCTS[0];
 
     await inventoryPage.addProductToCart(product.name);
@@ -296,7 +295,7 @@ test.describe('Inventory Page', () => {
     expect(await inventoryPage.getCartBadgeCount()).toBe(1);
   });
 
-  test('TS-036 Verify cart state persists after navigating to cart page and back', async ({ page }) => {
+  test('TS-032 Verify cart state persists after navigating to cart page and back', async ({ page }) => {
     const product = EXPECTED_PRODUCTS[0];
 
     await inventoryPage.addProductToCart(product.name);
@@ -311,7 +310,7 @@ test.describe('Inventory Page', () => {
     expect(await inventoryPage.getCartBadgeCount()).toBe(1);
   });
 
-  test('TS-038 Verify all 4 sort options are available in the dropdown', async () => {
+  test('TS-033 Verify all 4 sort options are available in the dropdown', async () => {
     const optionValues = await inventoryPage.productSortContainer.locator('option').evaluateAll(options =>
       options.map(option => option.value)
     );
@@ -319,12 +318,12 @@ test.describe('Inventory Page', () => {
     expect(optionValues).toEqual(expect.arrayContaining(['az', 'za', 'lohi', 'hilo']));
   });
 
-  test('Verify selected sort option is reflected correctly in the dropdown UI', async () => {
+  test('TS-034 Verify selected sort option is reflected correctly in the dropdown UI', async () => {
     await inventoryPage.selectSortOption('hilo');
     await expect(inventoryPage.productSortContainer).toHaveValue('hilo');
   });
 
-  test('Verify "Back to Products" button on PDP returns to inventory page', async ({ page }) => {
+  test('TS-035 Verify "Back to Products" button on PDP returns to inventory page', async ({ page }) => {
     const product = EXPECTED_PRODUCTS[0];
 
     await inventoryPage.clickProductName(product.name);
@@ -335,7 +334,7 @@ test.describe('Inventory Page', () => {
     await expect(inventoryPage.inventoryContainer).toBeVisible();
   });
 
-  test('Verify Add to Cart button on PDP works and updates cart badge', async ({ page }) => {
+  test('TS-036 Verify Add to Cart button on PDP works and updates cart badge', async ({ page }) => {
     const product = EXPECTED_PRODUCTS[0];
 
     await inventoryPage.clickProductName(product.name);
@@ -346,7 +345,7 @@ test.describe('Inventory Page', () => {
     await expect(page.getByRole('button', { name: /remove/i })).toBeVisible();
   });
 
-  test('Verify product added to cart on PDP shows REMOVE button on inventory page', async ({ page }) => {
+  test('TS-037 Verify product added to cart on PDP shows REMOVE button on inventory page', async ({ page }) => {
     const product = EXPECTED_PRODUCTS[0];
 
     await inventoryPage.clickProductName(product.name);
@@ -358,5 +357,48 @@ test.describe('Inventory Page', () => {
 
     await expect(await inventoryPage.isRemoveButtonVisible(product.name)).toBeVisible();
     expect(await inventoryPage.getCartBadgeCount()).toBe(1);
+  });
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Performance checks — performance_glitch_user
+// ─────────────────────────────────────────────────────────────────────────────
+test.describe('Performance - performance_glitch_user', () => {
+  const { username, password } = users.performance_glitch_user;
+  const INVENTORY_LOAD_THRESHOLD_MS = 1000;
+  const SORT_RESPONSE_THRESHOLD_MS = 1000;
+
+  test('TS-038 Verify inventory page loads within acceptable time', async ({ page }) => {
+    const loginPage = new LoginPage(page);
+    await loginPage.navigate();
+
+    const start = Date.now();
+    await loginPage.login(username, password);
+    const inventoryPage = new InventoryPage(page);
+    await inventoryPage.inventoryContainer.waitFor({ state: 'visible' });
+    const duration = Date.now() - start;
+
+    expect(
+      duration,
+      `Inventory page load took ${duration}ms, exceeded threshold of ${INVENTORY_LOAD_THRESHOLD_MS}ms`
+    ).toBeLessThanOrEqual(INVENTORY_LOAD_THRESHOLD_MS);
+  });
+
+  test('TS-039 Verify sort interaction responds within acceptable time', async ({ page }) => {
+    const loginPage = new LoginPage(page);
+    await loginPage.navigate();
+    await loginPage.loginAndWaitForInventory(username, password);
+
+    const inventoryPage = new InventoryPage(page);
+
+    const start = Date.now();
+    await inventoryPage.selectSortOption('hilo');
+    await inventoryPage.inventoryContainer.waitFor({ state: 'visible' });
+    const duration = Date.now() - start;
+
+    expect(
+      duration,
+      `Sort interaction took ${duration}ms, exceeded threshold of ${SORT_RESPONSE_THRESHOLD_MS}ms`
+    ).toBeLessThanOrEqual(SORT_RESPONSE_THRESHOLD_MS);
   });
 });
